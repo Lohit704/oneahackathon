@@ -1,0 +1,33 @@
+{
+  "name": "resq-ai",
+  "version": "1.0.0",
+  "description": "RESQ AI — Agentic AI-Powered Disaster Assessment and Emergency Response System (HTML5/CSS3/Vanilla JS + Vercel Serverless + Gemini + Supabase + MapLibre + YOLO)",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev-server.js",
+    "build": "node scripts/build-check.js",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "keywords": [
+    "disaster-response",
+    "agentic-ai",
+    "gemini",
+    "supabase",
+    "maplibre",
+    "yolo",
+    "emergency-management"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@google/genai": "^1.0.0",
+    "@supabase/supabase-js": "^2.49.1",
+    "dotenv": "^16.4.7"
+  },
+  "devDependencies": {
+    "vitest": "^3.0.8"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

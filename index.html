@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="RESQ AI — Agentic AI-Powered Disaster Assessment and Emergency Response Command Centre" />
+  <title>RESQ AI — Disaster Assessment &amp; Emergency Response Command Centre</title>
+
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/dashboard.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" defer></script>
+  <script type="module" src="/js/app.js"></script>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main command centre</a>
+
+  <div class="app-shell">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="sidebar" aria-label="Primary Navigation">
+      <div class="brand-block">
+        <div class="brand-title">
+          <span class="brand-logo-mark" aria-hidden="true">
+            <i data-lucide="radar"></i>
+          </span>
+          <span>RESQ AI</span>
+        </div>
+        <p class="brand-tagline">See the Disaster. Understand the Damage. Save Lives.</p>
+      </div>
+
+      <nav aria-label="Command Modules">
+        <ul class="nav-list">
+          <li>
+            <button type="button" class="nav-btn" data-view="dashboard" aria-current="page">
+              <i data-lucide="layout-dashboard" aria-hidden="true"></i>
+              <span>Command Centre</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="nav-btn" data-view="upload">
+              <i data-lucide="upload-cloud" aria-hidden="true"></i>
+              <span>Disaster Upload</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="nav-btn" data-view="analysis">
+              <i data-lucide="scan-search" aria-hidden="true"></i>
+              <span>AI Analysis</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="nav-btn" data-view="agents">
+              <i data-lucide="cpu" aria-hidden="true"></i>
+              <span>5 Specialised Agents</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="nav-btn" data-view="map">
+              <i data-lucide="map" aria-hidden="true"></i>
+              <span>Interactive Map</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="nav-btn" data-view="planner">
+              <i data-lucide="shield-alert" aria-hidden="true"></i>
+              <span>Response Planner</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="nav-btn" data-view="reports">
+              <i data-lucide="file-down" aria-hidden="true"></i>
+              <span>Exports &amp; Reports</span>
+            </button>
+          </li>
+        </ul>
+      </nav>
+
+      <div class="sidebar-footer" aria-label="System Connectivity Status">
+        <div class="status-dot-row">
+          <span>Gemini API</span>
+          <span id="status-gemini"><span class="dot dot-amber"></span> Checking...</span>
+        </div>
+        <div class="status-dot-row">
+          <span>YOLO Detector</span>
+          <span id="status-yolo"><span class="dot dot-amber"></span> Checking...</span>
+        </div>
+        <div class="status-dot-row">
+          <span>Supabase DB</span>
+          <span id="status-supabase"><span class="dot dot-amber"></span> Checking...</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="btn btn-sm mobile-menu-btn" id="mobile-menu-toggle" aria-label="Toggle navigation menu" aria-expanded="false">
+            <i data-lucide="menu" aria-hidden="true"></i>
+          </button>
+          <div>
+            <h1 id="topbar-view-title" style="font-size: 1.05rem;">Command Centre</h1>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span id="mode-indicator-badge" class="badge badge-simulated">SIMULATED DEMO MODE</span>
+          <button type="button" class="btn btn-sm" id="btn-toggle-demo">Switch to Live Mode</button>
+          <button type="button" class="btn btn-sm btn-primary" id="btn-quick-upload">
+            <i data-lucide="plus" aria-hidden="true"></i> New Assessment
+          </button>
+        </div>
+      </header>
+
+      <div id="live-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+      <main id="main-content" class="content-container" tabindex="-1">
+        <!-- Global Demo / Safety Banner -->
+        <div id="global-mode-banner" class="alert alert-warning" role="status">
+          <i data-lucide="alert-triangle" aria-hidden="true"></i>
+          <div>
+            <strong>SIMULATED DEMONSTRATION SCENARIO ACTIVE:</strong> Currently displaying clearly labelled sample flood incident data (Alappuzha Coastal Flood Demo) so all workflows can be explored without API keys. Switch to <strong>Live Mode</strong> or upload your own imagery to run real Gemini &amp; YOLO inference.
+          </div>
+        </div>
+
+        <!-- ================================================================
+             PAGE 1: COMMAND CENTRE
+             ================================================================ -->
+        <section id="view-dashboard" class="view-panel active" aria-labelledby="heading-dashboard">
+          <div class="section-header">
+            <div>
+              <h2 id="heading-dashboard">Emergency Operations Overview</h2>
+              <p class="section-subtitle">Real-time incident telemetry, detected assets, AI agent pipeline status, and spatial risk overview.</p>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-sm" id="btn-refresh-health">
+                <i data-lucide="refresh-cw" aria-hidden="true"></i> Refresh System Status
+              </button>
+            </div>
+          </div>
+
+          <div class="kpi-grid" id="dashboard-kpi-grid" aria-label="Key Disaster Metrics"></div>
+
+          <div class="grid-sidebar-split">
+            <article class="card">
+              <div class="card-header">
+                <h3 class="card-title"><i data-lucide="map-pin" aria-hidden="true"></i> Disaster Map Preview</h3>
+                <button type="button" class="btn btn-sm" data-nav-jump="map">Open Full Map</button>
+              </div>
+              <div id="dashboard-map-preview" class="map-preview-box" aria-label="Interactive disaster map preview"></div>
+              <div class="map-legend">
+                <span class="legend-item"><span class="dot dot-red"></span> Critical Zone / Incident</span>
+                <span class="legend-item"><span class="dot dot-amber"></span> High Risk / Verified Detection</span>
+                <span class="legend-item"><span class="dot dot-green"></span> Hospital / Shelter</span>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <h3 class="card-title"><i data-lucide="activity" aria-hidden="true"></i> AI Processing &amp; Agent Status</h3>
+                <button type="button" class="btn btn-sm" data-nav-jump="agents">Inspect Agents</button>
+              </div>
+              <div id="dashboard-agent-status"></div>
+            </article>
+          </div>
+
+          <div class="grid-2">
+            <article class="card">
+              <div class="card-header">
+                <h3 class="card-title"><i data-lucide="bar-chart-3" aria-hidden="true"></i> Detected Objects &amp; Risk Breakdown</h3>
+              </div>
+              <div class="chart-box">
+                <canvas id="chart-detections" aria-label="Chart of detected objects by category"></canvas>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <h3 class="card-title"><i data-lucide="clock" aria-hidden="true"></i> Emergency Activity Timeline</h3>
+              </div>
+              <ul id="dashboard-timeline" class="timeline-list"></ul>
+            </article>
+          </div>
+
+          <article class="card">
+            <div class="card-header">
+              <h3 class="card-title"><i data-lucide="list" aria-hidden="true"></i> Recent Incidents</h3>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Incident</th>
+                    <th>Type</th>
+                    <th>Location</th>
+                    <th>Severity</th>
+                    <th>Data Origin</th>
+                    <th>Timestamp</th>
+                  </tr>
+                </thead>
+                <tbody id="dashboard-incidents-tbody"></tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <!-- ================================================================
+             PAGE 2: DISASTER UPLOAD
+             ================================================================ -->
+        <section id="view-upload" class="view-panel" aria-labelledby="heading-upload">
+          <div class="section-header">
+            <div>
+              <h2 id="heading-upload">Disaster Media Ingestion &amp; Geolocation</h2>
+              <p class="section-subtitle">Upload satellite, UAV/drone, or field imagery and videos. RESQ AI extracts EXIF GPS when available and never invents missing coordinates.</p>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <article class="card">
+              <div class="card-header">
+                <h3 class="card-title"><i data-lucide="file-up" aria-hidden="true"></i> After-Disaster Media (Primary)</h3>
+              </div>
+
+              <div id="upload-dropzone" class="dropzone" tabindex="0" role="button" aria-label="Drag and drop disaster image or video, or press Enter to browse files">
+                <i data-lucide="upload-cloud" style="width:32px;height:32px;color:var(--accent-primary);" aria-hidden="true"></i>
+                <p style="margin-top:8px; font-weight:600;">Drag &amp; drop image or video here, or click to select</p>
+                <p style="font-size:0.8rem; color:var(--text-muted); margin-top:4px;">Allowed: JPEG, PNG, WebP, TIFF (max 10 MB) &bull; MP4, WebM, MOV (max 50 MB)</p>
+                <input type="file" id="input-after-file" accept="image/jpeg,image/png,image/webp,image/tiff,video/mp4,video/webm,video/quicktime" class="sr-only" />
+              </div>
+
+              <div class="form-group" style="margin-top:14px;">
+                <label for="input-before-file">Before-Disaster Reference Image (Optional for change comparison)</label>
+                <input type="file" id="input-before-file" accept="image/jpeg,image/png,image/webp" />
+              </div>
+
+              <div id="upload-feedback" style="margin-top:12px;"></div>
+
+              <div style="margin-top:12px;">
+                <div style="display:flex; justify-content:space-between; font-size:0.8rem; margin-bottom:4px;">
+                  <span id="upload-progress-label">Ready for upload</span>
+                  <span id="upload-progress-pct">0%</span>
+                </div>
+                <div class="progress-bar-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="upload-progress-bar">
+                  <div class="progress-bar-fill" id="upload-progress-fill"></div>
+                </div>
+              </div>
+
+              <div class="media-stage" style="margin-top:14px;" id="upload-preview-stage">
+                <span style="color:var(--text-muted); font-size:0.86rem;">No media selected yet</span>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <h3 class="card-title"><i data-lucide="compass" aria-hidden="true"></i> Incident &amp; Location Metadata</h3>
+              </div>
+
+              <form id="incident-upload-form" class="form-grid" novalidate>
+                <div class="form-group full">
+                  <label for="field-incident-name">Incident Name *</label>
+                  <input type="text" id="field-incident-name" required placeholder="e.g., Sector 4 Riverbank Flood Survey" />
+                </div>
+
+                <div class="form-group">
+                  <label for="field-disaster-type">Disaster Type</label>
+                  <select id="field-disaster-type">
+                    <option value="auto">Auto-detect (via AI)</option>
+                    <option value="flood">Flood</option>
+                    <option value="earthquake">Earthquake</option>
+                    <option value="cyclone">Cyclone</option>
+                    <option value="landslide">Landslide</option>
+                    <option value="other">Other Natural Disaster</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="field-incident-time">Incident Date &amp; Time</label>
+                  <input type="datetime-local" id="field-incident-time" />
+                </div>
+
+                <div class="form-group full">
+                  <label for="field-location-name">City / Sector / Incident Location *</label>
+                  <input type="text" id="field-location-name" required placeholder="e.g., Kuttanad, Alappuzha, Kerala" />
+                </div>
+
+                <div class="form-group">
+                  <label for="field-latitude">Latitude (Optional if no EXIF GPS)</label>
+                  <input type="number" step="0.000001" id="field-latitude" placeholder="e.g., 9.4981" />
+                </div>
+
+                <div class="form-group">
+                  <label for="field-longitude">Longitude (Optional if no EXIF GPS)</label>
+                  <input type="number" step="0.000001" id="field-longitude" placeholder="e.g., 76.3388" />
+                </div>
+
+                <div class="form-group full">
+                  <div class="alert alert-info" id="gps-status-box">
+                    <i data-lucide="info" aria-hidden="true"></i>
+                    <span>Upload an image to inspect EXIF GPS tags, or click the map below to set an incident location manually. City names alone do not localize individual detected objects.</span>
+                  </div>
+                </div>
+
+                <div class="form-group full">
+                  <label>Manual Location Picker (Click map to set Incident Coordinates)</label>
+                  <div id="upload-location-picker" class="map-picker-box" aria-label="Click map to choose incident coordinates"></div>
+                </div>
+
+                <div class="form-group">
+                  <label for="field-uav-altitude">UAV Altitude (meters, optional)</label>
+                  <input type="number" id="field-uav-altitude" min="1" max="15000" placeholder="e.g., 120" />
+                </div>
+
+                <div class="form-group">
+                  <label for="field-uav-fov">Camera Horizontal FOV (deg, optional)</label>
+                  <input type="number" id="field-uav-fov" min="10" max="170" placeholder="e.g., 78" />
+                </div>
+
+                <div class="form-group">
+                  <label for="field-uav-pitch">Camera Pitch (-90 = nadir, optional)</label>
+                  <input type="number" id="field-uav-pitch" min="-90" max="0" placeholder="-90" />
+                </div>
+
+                <div class="form-group">
+                  <label for="field-uav-yaw">UAV Heading / Yaw (deg, optional)</label>
+                  <input type="number" id="field-uav-yaw" min="0" max="360" placeholder="0" />
+                </div>
+
+                <div class="form-group full" style="display:flex; gap:10px; flex-wrap:wrap; margin-top:4px;">
+                  <button type="submit" class="btn btn-primary" id="btn-submit-analysis">
+                    <i data-lucide="sparkles" aria-hidden="true"></i> Upload &amp; Run AI Analysis
+                  </button>
+                  <button type="button" class="btn" id="btn-run-full-agents">
+                    <i data-lucide="cpu" aria-hidden="true"></i> Run Full 5-Agent Pipeline
+                  </button>
+                </div>
+              </form>
+            </article>
+          </div>
+
+          <article class="card">
+            <div class="card-header">
+              <h3 class="card-title"><i data-lucide="history" aria-hidden="true"></i> Upload History</h3>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>File</th>
+                    <th>Incident</th>
+                    <th>Type</th>
+                    <th>GPS / Location Source</th>
+                    <th>Status</th>
+                    <th>Time</th>
+                  </tr>
+                </thead>
+                <tbody id="upload-history-tbody"></tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <!-- ================================================================
+             PAGE 3: AI ANALYSIS
+             ================================================================ -->
+        <section id="view-analysis" class="view-panel" aria-labelledby="heading-analysis">
+          <div class="section-header">
+            <div>
+              <h2 id="heading-analysis">Multimodal AI Analysis &amp; Object Detection</h2>
+              <p class="section-subtitle">Separates Google Gemini multimodal damage reasoning from real YOLO bounding-box object detection.</p>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button type="button" class="btn btn-sm" id="btn-load-demo-analysis">Load Simulated Flood Analysis</button>
+              <button type="button" class="btn btn-sm btn-primary" id="btn-reanalyze-current">Run Live Gemini + YOLO</button>
+            </div>
+          </div>
+
+          <div id="analysis-error-banner"></div>
+
+          <div class="grid-2">
+            <article class="card">
+              <div class="card-header">
+                <h3 class="card-title"><i data-lucide="bounding-box" aria-hidden="true"></i> Annotated Detection Canvas (YOLO / Bounding Boxes)</h3>
+                <span id="analysis-yolo-badge" class="badge badge-neutral">Pending</span>
+              </div>
+              <div class="media-stage">
+                <canvas id="analysis-canvas" aria-label="Disaster image with detected object bounding boxes"></canvas>
+              </div>
+              <p id="analysis-yolo-note" style="font-size:0.8rem; color:var(--text-muted); margin-top:10px;"></p>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <h3 class="card-title"><i data-lucide="brain-circuit" aria-hidden="true"></i> Gemini Multimodal Disaster Assessment</h3>
+                <span id="analysis-severity-badge" class="badge badge-neutral">Unknown</span>
+              </div>
+              <div id="analysis-gemini-summary" style="display:flex; flex-direction:column; gap:12px;"></div>
+            </article>
+          </div>
+
+          <div class="grid-2">
+            <article class="card">
+              <div class="card-header">
+                <h3 class="card-title"><i data-lucide="boxes" aria-hidden="true"></i> Detected Visual Objects</h3>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Class</th>
+                      <th>Confidence</th>
+                      <th>Bounding Box</th>
+                      <th>Geo Verified</th>
+                      <th>Origin</th>
+                    </tr>
+                  </thead>
+                  <tbody id="analysis-detections-tbody"></tbody>
+                </table>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <h3 class="card-title"><i data-lucide="braces" aria-hidden="true"></i> Validated Structured JSON Output</h3>
+              </div>
+              <pre id="analysis-raw-json" class="json-viewer">{}</pre>
+            </article>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             PAGE 4: FIVE SPECIALISED AI AGENTS
+             ================================================================ -->
+        <section id="view-agents" class="view-panel" aria-labelledby="heading-agents">
+          <div class="section-header">
+            <div>
+              <h2 id="heading-agents">Five Specialised AI Agents &amp; Central Orchestrator</h2>
+              <p class="section-subtitle">Sequential structured-JSON coordination: Vision &rarr; Damage Assessment &rarr; Geospatial &rarr; Risk Prioritisation &rarr; Emergency Response.</p>
+            </div>
+            <button type="button" class="btn btn-primary" id="btn-trigger-orchestrator">
+              <i data-lucide="play" aria-hidden="true"></i> Execute 5-Agent Pipeline
+            </button>
+          </div>
+
+          <div class="agent-stepper" id="agent-stepper-grid" aria-label="Five AI Agents Workflow"></div>
+
+          <div class="grid-2">
+            <article class="card">
+              <div class="card-header">
+                <h3 class="card-title"><i data-lucide="scroll-text" aria-hidden="true"></i> Agent Execution Logs</h3>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Agent</th>
+                      <th>Status</th>
+                      <th>Duration</th>
+                      <th>Summary / Error</th>
+                      <th>Timestamp</th>
+                    </tr>
+                  </thead>
+                  <tbody id="agents-logs-tbody"></tbody>
+                </table>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <h3 class="card-title"><i data-lucide="file-code-2" aria-hidden="true"></i> Inter-Agent Structured JSON Report</h3>
+              </div>
+              <pre id="agents-report-json" class="json-viewer">{}</pre>
+            </article>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             PAGE 5: INTERACTIVE MAP
+             ================================================================ -->
+        <section id="view-map" class="view-panel" aria-labelledby="heading-map">
+          <div class="section-header">
+            <div>
+              <h2 id="heading-map">Geospatial Operations Map (MapLibre GL JS)</h2>
+              <p class="section-subtitle">Displays only real or verified coordinates. Detections without verified GPS/georeferencing are excluded from markers rather than faked.</p>
+            </div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+              <label for="map-class-filter" style="margin:0;">Filter Class:</label>
+              <select id="map-class-filter" style="width:auto;">
+                <option value="all">All Classes</option>
+                <option value="person">People</option>
+                <option value="car">Cars</option>
+                <option value="bus">Buses</option>
+                <option value="truck">Trucks</option>
+              </select>
+              <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer;">
+                <input type="checkbox" id="layer-toggle-flood" checked /> Flood Zones
+              </label>
+              <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer;">
+                <input type="checkbox" id="layer-toggle-facilities" checked /> Hospitals &amp; Shelters
+              </label>
+              <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer;">
+                <input type="checkbox" id="layer-toggle-routes" checked /> Rescue Routes
+              </label>
+            </div>
+          </div>
+
+          <div id="map-unverified-notice"></div>
+
+          <div class="card" style="padding:10px;">
+            <div id="main-map" class="map-full-box" aria-label="Full interactive disaster response map"></div>
+            <div class="map-legend" style="padding: 8px 6px 2px;">
+              <span class="legend-item"><span class="dot dot-red"></span> Critical Risk Zone / Flood Polygon</span>
+              <span class="legend-item"><span class="dot dot-amber"></span> Verified Object Detection</span>
+              <span class="legend-item"><span class="dot dot-green"></span> Hospital / Emergency Shelter</span>
+              <span class="legend-item"><span class="dot" style="background:#38bdf8;"></span> Suggested Rescue Route (Verify Road Status)</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             PAGE 6: EMERGENCY RESPONSE PLANNER
+             ================================================================ -->
+        <section id="view-planner" class="view-panel" aria-labelledby="heading-planner">
+          <div class="section-header">
+            <div>
+              <h2 id="heading-planner">Emergency Response &amp; Resource Planner</h2>
+              <p class="section-subtitle">Configure available rescue assets, review AI-prioritised zones, inspect unverified road warnings, and issue human approval.</p>
+            </div>
+          </div>
+
+          <div class="alert alert-info">
+            <i data-lucide="user-check" aria-hidden="true"></i>
+            <span><strong>Human-in-the-Loop Safeguard:</strong> RESQ AI never automatically dispatches emergency services. Every recommended deployment plan requires explicit human commander review and approval.</span>
+          </div>
+
+          <div class="grid-sidebar-split">
+            <article class="card">
+              <div class="card-header">
+                <h3 class="card-title"><i data-lucide="siren" aria-hidden="true"></i> High-Priority Zones &amp; Recommended Plans</h3>
+              </div>
+              <div id="planner-recommendations-list" style="display:flex; flex-direction:column; gap:14px;"></div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <h3 class="card-title"><i data-lucide="package-check" aria-hidden="true"></i> Available Emergency Resources</h3>
+              </div>
+              <form id="resource-config-form" style="display:flex; flex-direction:column; gap:10px;"></form>
+            </article>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             PAGE 7: EXPORTS & REPORTS
+             ================================================================ -->
+        <section id="view-reports" class="view-panel" aria-labelledby="heading-reports">
+          <div class="section-header">
+            <div>
+              <h2 id="heading-reports">Exports &amp; Disaster Intelligence Reports</h2>
+              <p class="section-subtitle">Download verified detections in CSV or GeoJSON (excluding unverified coordinates) and full human-readable assessment reports.</p>
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <article class="card">
+              <div class="card-header">
+                <h3 class="card-title"><i data-lucide="file-spreadsheet" aria-hidden="true"></i> CSV Detection Export</h3>
+              </div>
+              <p style="font-size:0.86rem; color:var(--text-secondary); margin-bottom:14px;">
+                Exports Incident ID, Detection Class, Confidence, Bounding Box, Latitude, Longitude (blank if unverified), Timestamp, and Damage Classification.
+              </p>
+              <button type="button" class="btn btn-primary" id="btn-export-csv">Download CSV</button>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <h3 class="card-title"><i data-lucide="globe" aria-hidden="true"></i> GeoJSON Spatial Export</h3>
+              </div>
+              <p style="font-size:0.86rem; color:var(--text-secondary); margin-bottom:14px;">
+                Exports valid GeoJSON FeatureCollection containing ONLY features with verified geographic coordinates. Unverified detections are never given fake coordinates.
+              </p>
+              <button type="button" class="btn btn-primary" id="btn-export-geojson">Download GeoJSON</button>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <h3 class="card-title"><i data-lucide="file-text" aria-hidden="true"></i> Intelligence Report</h3>
+              </div>
+              <p style="font-size:0.86rem; color:var(--text-secondary); margin-bottom:14px;">
+                Downloads a complete structured Markdown &amp; JSON Disaster Assessment Report including agent findings, risk scores, warnings, and approval status.
+              </p>
+              <button type="button" class="btn btn-primary" id="btn-export-report">Download Report (.md)</button>
+            </article>
+          </div>
+
+          <article class="card">
+            <div class="card-header">
+              <h3 class="card-title"><i data-lucide="eye" aria-hidden="true"></i> Export Preview</h3>
+            </div>
+            <pre id="reports-preview" class="json-viewer">Click an export button or preview below to inspect generated data.</pre>
+          </article>
+        </section>
+      </main>
+    </div>
+  </div>
+</body>
+</html>
