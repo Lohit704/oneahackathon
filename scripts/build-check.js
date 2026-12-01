@@ -78,7 +78,16 @@ async function runBuildCheck() {
     await import(pathToFileURL(path.join(ROOT, rel)).href);
   }
 
-  console.log('[RESQ AI Build Check] PASSED — Static frontend + serverless functions ready for Vercel.');
+  console.log('[RESQ AI Build Check] Assembling static output directory (dist/) for Vercel...');
+  const distDir = path.join(ROOT, 'dist');
+  await fs.rm(distDir, { recursive: true, force: true });
+  await fs.mkdir(distDir, { recursive: true });
+  await fs.copyFile(path.join(ROOT, 'index.html'), path.join(distDir, 'index.html'));
+  for (const folder of ['css', 'js', 'assets']) {
+    await fs.cp(path.join(ROOT, folder), path.join(distDir, folder), { recursive: true });
+  }
+
+  console.log('[RESQ AI Build Check] PASSED — Static dist/ + /api/*.js serverless functions ready for Vercel.');
 }
 
 runBuildCheck().catch((err) => {

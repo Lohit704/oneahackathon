@@ -18,5 +18,6 @@ npm-debug.log*
 .DS_Store
 Thumbs.db
 
-# Test coverage
+# Test coverage & build output
 coverage/
+dist/
